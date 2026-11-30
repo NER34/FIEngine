@@ -42,6 +42,13 @@ DEFINE_ASSET_DESERIALIZE_FUNC(Deserialize, MeshResource)
     for (uint32_t i = 0; i < scene->mNumMeshes; i++)
     {
         aiMesh* aimesh = scene->mMeshes[i];
+     
+        if (aimesh->mNumVertices == 0)
+        {
+            LOG_WARN("Warning when loading mesh: {}. Empty submesh found. Skipped", fullPath, importer.GetErrorString());
+            continue;
+        }
+        
         MeshDesc meshDesc;
         meshDesc.m_numVerts = aimesh->mNumVertices;
         meshDesc.m_vertices.reserve(aimesh->mNumVertices);
@@ -50,6 +57,9 @@ DEFINE_ASSET_DESERIALIZE_FUNC(Deserialize, MeshResource)
 
         bool hasUV = aimesh->HasTextureCoords(0);
         aiVector3D zeroUV(0.0f, 0.0f, 0.0f);
+        
+        glm::vec3 boxMin = { INFINITY, INFINITY, INFINITY };
+        glm::vec3 boxMax = { -INFINITY, -INFINITY, -INFINITY };
 
         for (uint32_t j = 0; j < aimesh->mNumVertices; j++)
         {
@@ -57,6 +67,14 @@ DEFINE_ASSET_DESERIALIZE_FUNC(Deserialize, MeshResource)
             meshDesc.m_vertices.push_back(vertex.x);
             meshDesc.m_vertices.push_back(vertex.y);
             meshDesc.m_vertices.push_back(vertex.z);
+            
+            boxMin.x = std::min(boxMin.x, vertex.x);
+            boxMin.y = std::min(boxMin.y, vertex.y);
+            boxMin.z = std::min(boxMin.z, vertex.z);
+            
+            boxMax.x = std::max(boxMax.x, vertex.x);
+            boxMax.y = std::max(boxMax.y, vertex.y);
+            boxMax.z = std::max(boxMax.z, vertex.z);
 
             auto& normal = aimesh->mNormals[j];
             meshDesc.m_normals.push_back(normal.x);
@@ -67,6 +85,9 @@ DEFINE_ASSET_DESERIALIZE_FUNC(Deserialize, MeshResource)
             meshDesc.m_uvCoords.push_back(uvCoord.x);
             meshDesc.m_uvCoords.push_back(uvCoord.y);
         }
+        
+        meshDesc.m_boundaryExtent = (boxMax - boxMin) * glm::vec3(0.5);
+        meshDesc.m_boundaryCenter = boxMin + meshDesc.m_boundaryExtent;
 
         for (uint32_t j = 0; j < aimesh->mNumFaces; j++)
         {
@@ -94,6 +115,12 @@ void MeshResource::Free()
 void MeshResource::AddSubMesh(const MeshDesc& desc)
 {
     m_subMeshes.push_back(CreateSubMesh(desc));
+}
+
+const MeshResource::SubMesh& MeshResource::GetSubMesh(size_t index) const
+{
+    assert(index < m_subMeshes.size());
+    return m_subMeshes[index];
 }
 
 size_t MeshResource::GetSubMeshCount() const
@@ -131,6 +158,9 @@ void MeshResource::Draw() const
 MeshResource::SubMesh MeshResource::CreateSubMesh(const MeshDesc& desc)
 {
     SubMesh subMesh;
+    
+    subMesh.m_boundaryCenter = desc.m_boundaryCenter;
+    subMesh.m_boundaryExtent = desc.m_boundaryExtent;
     
     CHECK_OGL_ERR(glGenVertexArrays(1, &subMesh.m_VAO))
     CHECK_OGL_ERR(glGenBuffers(1, &subMesh.m_VBO_Pos))

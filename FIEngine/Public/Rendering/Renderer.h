@@ -78,10 +78,11 @@ public:
     void Render();
     
 private:
+    static bool IsBoxVisible(const glm::mat4& PVM, const glm::vec3& center, const glm::vec3& extent);
     
     void OnFramebufferResize(uint32_t width, uint32_t height);
     
-    void CollectMeshesForDrawing();
+    void CollectMeshesForDrawing(const glm::mat4& viewProjMat);
     void SortMeshesForDrawing();
     
     std::vector<GeometryDrawDesc>& m_frontDrawList;

@@ -79,13 +79,6 @@ void Renderer::Render()
         return; // 0x0 framebuffer, nothing to draw
     }
 
-    CollectMeshesForDrawing();
-
-    std::swap(m_frontDrawList, m_backDrawList);
-    m_backDrawList.clear();
-
-    SortMeshesForDrawing();
-
     float aspectRatio = window->GetAspectRatio();
     
     glClearColor(0.3f, 0.3f, 0.3f, 1.0f);
@@ -101,8 +94,17 @@ void Renderer::Render()
     const auto& [camera, cameraTransform] = cameraView.get<CameraComponent, TransformComponent>(*cameraEntity);
     glm::mat4 projMat = camera.GetProjectionMatrix(aspectRatio);
     glm::mat4 viewMat = camera.GetViewMatrix(cameraTransform.GetTransform());
-    glm::mat4 viewProjMat = projMat * viewMat * toLeftHandTransformMat;
+    glm::mat4 projViewMat = projMat * viewMat * toLeftHandTransformMat;
     
+    
+    CollectMeshesForDrawing(projViewMat);
+
+    std::swap(m_frontDrawList, m_backDrawList);
+    m_backDrawList.clear();
+
+    SortMeshesForDrawing();
+    
+
     // Light
     glm::vec3 lightPos = glm::vec3(0.0f, 0.0f, 0.0f);
     glm::vec3 lightColor = glm::vec3(0.0f, 0.0f, 0.0f);
@@ -138,7 +140,7 @@ void Renderer::Render()
             currMaterial->Activate();
             
             const auto& shaderProgram = material->GetShaderProgram();
-            shaderProgram->SetUniformMat4("projViewMat", viewProjMat);
+            shaderProgram->SetUniformMat4("projViewMat", projViewMat);
             shaderProgram->SetUniformFloat3("lightPos", lightPos);
             shaderProgram->SetUniformFloat3("lightColor", lightColor);
             shaderProgram->SetUniformFloat3("viewPos", cameraTransform.GetTransform().m_position);
@@ -158,7 +160,43 @@ void Renderer::OnFramebufferResize(uint32_t width, uint32_t height)
     CHECK_OGL_ERR(glViewport(0, 0, (GLsizei)width, (GLsizei)height))
 }
 
-void Renderer::CollectMeshesForDrawing()
+bool Renderer::IsBoxVisible(const glm::mat4& PVM, const glm::vec3& center, const glm::vec3& extent)
+{
+    // Here I test if all corners lying behind clip-space planes. In that case I'm 100% sure that I can't see an object
+    // But this approach can cause !!! FALSE POSITIVE !!! results when object is near the frustrum edge or corner, 
+    // especially very large objects
+    
+    const glm::vec4 c  = PVM * glm::vec4(center, 1.0f);                                                        
+    const glm::vec4 ax = PVM[0] * extent.x;                                                                    
+    const glm::vec4 ay = PVM[1] * extent.y;                                                                    
+    const glm::vec4 az = PVM[2] * extent.z;
+    
+    static constexpr glm::vec4 planes[6] = {          
+        {  1,  0,  0, 1 },  // left   : w + x >= 0    
+        { -1,  0,  0, 1 },  // right  : w - x >= 0    
+        {  0,  1,  0, 1 },  // bottom : w + y >= 0    
+        {  0, -1,  0, 1 },  // top    : w - y >= 0    
+        {  0,  0,  1, 1 },  // near   : w + z >= 0    (OpenGL -1..1 depth)                                  
+        {  0,  0, -1, 1 },  // far    : w - z >= 0    
+    };  
+    
+    for (const glm::vec4& plane : planes)
+    {
+        const float d = glm::dot(plane, c);
+        const float r   = glm::abs(glm::dot(plane, ax))
+                        + glm::abs(glm::dot(plane, ay))
+                        + glm::abs(glm::dot(plane, az));
+        
+        if (d + r < 0.0f)
+        {
+            return false; // whole box outside this plane
+        }
+    }
+    
+    return true;
+}
+
+void Renderer::CollectMeshesForDrawing(const glm::mat4& projViewMat)
 {    
     EASY_FUNCTION()
     
@@ -170,24 +208,29 @@ void Renderer::CollectMeshesForDrawing()
                 return;
             }
             
+            glm::mat4 PVM = projViewMat * transform.GetGlobalTransform();
+            
             for (size_t i = 0; i < meshComponent.m_meshHandle->GetSubMeshCount(); i++)
             {
+                const auto& subMesh = meshComponent.m_meshHandle->GetSubMesh(i);
+                if (!IsBoxVisible(PVM, subMesh.m_boundaryCenter, subMesh.m_boundaryExtent))
+                {
+                    continue;
+                }
+                
                 const ResourceHandle<MaterialResource>* material = &m_defaultMaterial;
                 if (i < meshComponent.m_materialHandles.size() && meshComponent.m_materialHandles[i].IsValid())
                 {
                     material = &meshComponent.m_materialHandles[i];
                 }
-                    
-                GeometryDrawDesc desc = {
+                
+                AddDraw(GeometryDrawDesc {
                     meshComponent.m_meshHandle,
                     *material,
                     transform.GetGlobalTransform(),
                     i
-                };
-                
-                AddDraw(desc);
-            }
-            
+                });
+            }            
         });
 }
 

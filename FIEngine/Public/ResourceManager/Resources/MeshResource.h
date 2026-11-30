@@ -17,11 +17,28 @@ struct MeshDesc
     std::vector<float> m_normals;
     std::vector<float> m_uvCoords;
     std::vector<uint32_t> m_indices;
+        
+    glm::vec3 m_boundaryCenter;
+    glm::vec3 m_boundaryExtent;
 };
 
 class MeshResource : public ResourceBase
 {
 public:
+
+    struct SubMesh
+    {
+        GLuint m_VAO = 0;
+        GLuint m_VBO_Pos = 0;
+        GLuint m_VBO_UV = 0;
+        GLuint m_VBO_Norm = 0;
+        GLuint m_EBO = 0;
+        
+        uint32_t m_numIndices = 0;
+        
+        glm::vec3 m_boundaryCenter;
+        glm::vec3 m_boundaryExtent;
+    };
     
     MeshResource() = default;
     ~MeshResource() override;
@@ -32,6 +49,7 @@ public:
     void Free() override;
     
     void AddSubMesh(const MeshDesc& desc);
+    const SubMesh& GetSubMesh(size_t index) const;
     
     size_t GetSubMeshCount() const;
     void DrawSubMesh(size_t index) const;
@@ -40,17 +58,6 @@ public:
     DECLARE_ASSET_DESERIALIZE_FUNC(Deserialize, MeshResource);
     
 private:
-    
-    struct SubMesh
-    {
-        GLuint m_VAO = 0;
-        GLuint m_VBO_Pos = 0;
-        GLuint m_VBO_UV = 0;
-        GLuint m_VBO_Norm = 0;
-        GLuint m_EBO = 0;
-        
-        uint32_t m_numIndices = 0;
-    };
     
     static SubMesh CreateSubMesh(const MeshDesc& desc);
     static void DestroySubMesh(SubMesh& subMesh);
