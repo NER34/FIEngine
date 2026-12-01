@@ -33,6 +33,7 @@ private:
     
     bool m_bTransformModified = true;
     bool m_bTransformUpdated = false;
+    bool m_static = false;
 
     entt::entity m_current  = entt::null;
     entt::entity m_parent   = entt::null;

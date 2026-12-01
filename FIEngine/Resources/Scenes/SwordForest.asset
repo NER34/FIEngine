@@ -10,6 +10,7 @@
       "type": "TransformComponent",
       "entity": 0,
       "data": {
+        "static": false,
         "parent": null,
         "child": null,
         "neighbor_r": null,

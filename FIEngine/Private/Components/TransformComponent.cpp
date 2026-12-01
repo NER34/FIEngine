@@ -27,26 +27,38 @@ void TransformComponent::UpdateGlobalTransform(const entt::registry& registry)
 
 void TransformComponent::SetTransform(const Transform& transform)
 {
-    m_bTransformModified = true;
-    m_localTransform = transform;
+    if (!m_static)
+    {
+        m_bTransformModified = true;
+        m_localTransform = transform;
+    }
 }
 
 void TransformComponent::SetPosition(const glm::vec3& position)
 {
-    m_bTransformModified = true;
-    m_localTransform.m_position = position;
+    if (!m_static)
+    {
+        m_bTransformModified = true;
+        m_localTransform.m_position = position;
+    }
 }
 
 void TransformComponent::SetRotation(const glm::vec3& rotation)
 {
-    m_bTransformModified = true;
-    m_localTransform.m_rotation = rotation;
+    if (!m_static)
+    {
+        m_bTransformModified = true;
+        m_localTransform.m_rotation = rotation;
+    }
 }
 
 void TransformComponent::SetScale(const glm::vec3& scale)
 {
-    m_bTransformModified = true;
-    m_localTransform.m_scale = scale;
+    if (!m_static)
+    {
+        m_bTransformModified = true;
+        m_localTransform.m_scale = scale;
+    }
 }
 
 const glm::mat4& TransformComponent::GetGlobalTransform() const
@@ -108,6 +120,8 @@ DEFINE_COMPONENT_DESERIALIZE_FUNC(Deserialize, TransformComponent)
 {
     auto& component = handle.m_registry.get<TransformComponent>(handle.m_entity);
     
+    DeserializeBool(data, "static", component.m_static);
+    
     ::DeserializeVector3(data, "position",  component.m_localTransform.m_position);
     ::DeserializeVector3(data, "rotation",  component.m_localTransform.m_rotation);
     ::DeserializeVector3(data, "scale",     component.m_localTransform.m_scale);
@@ -125,6 +139,7 @@ DEFINE_COMPONENT_COPY_FUNC(Copy, TransformComponent)
     const auto& from = handle_from.m_registry.get<TransformComponent>(handle_from.m_entity);
     
     to.m_localTransform = from.m_localTransform;
+    to.m_static = from.m_static;
     to.m_current = handle_to.m_entity;
 
     if (from.m_parent != entt::null)
