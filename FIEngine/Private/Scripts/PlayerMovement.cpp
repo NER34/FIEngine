@@ -76,6 +76,13 @@ void PlayerMovement::BeginPlay()
 			}
 		}	
 	);
+	
+	assignHandle(FIE::KEY_LEFT_SHIFT,
+		[&](FIE::InputIDs inputID, float inputValue)
+		{
+			m_cameraMovSpeed = (inputValue > 0.5f) ? m_shiftSpeed : m_normalSpeed;
+		}
+	);
 }
 
 void PlayerMovement::Update(float deltaTime)

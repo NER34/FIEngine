@@ -143,6 +143,24 @@ void MeshResource::DrawSubMesh(size_t index) const
         GL_UNSIGNED_INT, 
         0
         ))
+    CHECK_OGL_ERR(glBindVertexArray(0))
+}
+
+void MeshResource::DrawSubMeshInstanced(size_t index, size_t count) const
+{
+    EASY_FUNCTION()
+    
+    assert(index < m_subMeshes.size());
+    const auto& subMesh = m_subMeshes[index];
+    
+    CHECK_OGL_ERR(glBindVertexArray(subMesh.m_VAO))
+    
+    CHECK_OGL_ERR(glDrawElementsInstanced(
+        GL_TRIANGLES, 
+        static_cast<GLsizei>(subMesh.m_numIndices), 
+        GL_UNSIGNED_INT, 
+        0, count
+        ))
     
     CHECK_OGL_ERR(glBindVertexArray(0))
 }

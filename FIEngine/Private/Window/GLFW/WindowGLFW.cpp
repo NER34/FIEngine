@@ -1,5 +1,7 @@
 
 #include "Window/GLFW/WindowGLFW.h"
+
+#include "easy/profiler.h"
 #include "Window/GLFW/InputAdapterGLFW.h"
 #include "Utilities/Logger.h"
 
@@ -107,8 +109,12 @@ namespace FIE
 	{
 		if (m_window)
 		{
+			EASY_BLOCK("glfwPollEvents")
 			glfwPollEvents();
+			EASY_END_BLOCK
+			EASY_BLOCK("Swap buffers")
 			glfwSwapBuffers(m_window);
+			EASY_END_BLOCK
 		}
 	}
 

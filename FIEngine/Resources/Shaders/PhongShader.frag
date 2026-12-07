@@ -1,11 +1,11 @@
-#version 330 core
+#version 430 core
 
 out vec4 FragColor;
 
 in vec2 TexCoord;
 in vec3 Norm;
 in vec3 FragPos;
-in mat3 NormMat;
+//in mat3 NormMat;
 
 uniform sampler2D SolidColor;
 
@@ -21,7 +21,7 @@ void main()
     vec3 ambient = ambientStrength * lightColor;
 
     //vec3 norm = normalize(Norm);
-    vec3 norm = normalize(NormMat * Norm);
+    vec3 norm = normalize(Norm);//normalize(NormMat * Norm);
     vec3 lightDir = normalize(lightPos - FragPos);
     float diff = max(dot(norm, lightDir), 0.0);
     vec3 diffuse = diff * lightColor;

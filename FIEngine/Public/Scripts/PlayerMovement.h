@@ -21,6 +21,9 @@ public:
 private:
 
     float m_cameraMovSpeed = 10.0f;
+    float m_normalSpeed = 10.0f;
+    float m_shiftSpeed = 30.0f;
+    
     float m_cameraRotSpeed = 100.0f;
     bool m_followMouse = false;
     bool m_attachToLight = false;

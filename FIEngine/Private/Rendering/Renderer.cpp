@@ -5,6 +5,7 @@
 #include "Components/LightComponent.h"
 #include "Components/MeshComponent.h"
 #include "Components/TransformComponent.h"
+#include "easy/arbitrary_value.h"
 #include "Scene/SceneManager.h"
 #include "Window/WindowManager.h"
 #include "easy/profiler.h"
@@ -62,8 +63,10 @@ void Renderer::Deinitialize()
     m_windowManager = nullptr;
 
     m_defaultMaterial.Reset();
-    m_drawList_1.clear();
-    m_drawList_2.clear();
+    //m_drawList_1.clear();
+    //m_drawList_2.clear();
+    m_backDrawList.clear();
+    m_instancesDrawData.Clear();
 }
 
 void Renderer::Render()
@@ -96,11 +99,11 @@ void Renderer::Render()
     glm::mat4 viewMat = camera.GetViewMatrix(cameraTransform.GetTransform());
     glm::mat4 projViewMat = projMat * viewMat * toLeftHandTransformMat;
     
-    
+    m_backDrawList.clear();
     CollectMeshesForDrawing(projViewMat);
 
-    std::swap(m_frontDrawList, m_backDrawList);
-    m_backDrawList.clear();
+    //std::swap(/*m_frontDrawList*/m_backDrawList, m_backDrawList);
+    //m_backDrawList.clear();
 
     SortMeshesForDrawing();
     
@@ -120,12 +123,14 @@ void Renderer::Render()
     EASY_BLOCK("Renderer::Render Drawing")
     
     ResourceHandle<MaterialResource> currMaterial;
-    for (const auto& drawDesc : m_frontDrawList)
+    //for (const auto& drawDesc : m_backDrawList/*m_frontDrawList*/)
+    for (const auto& instanceDataHandle : m_instancedDrawList/*m_backDrawList*//*m_frontDrawList*/)
     {
-        const glm::mat4& modelMat = drawDesc.m_transform;
-        const auto& mesh = drawDesc.m_mesh;
+        //const glm::mat4& modelMat = drawDesc.m_transform;
 
-        const auto& material = drawDesc.m_material;
+        const auto& mesh = instanceDataHandle.m_drawDesc.m_mesh;
+        const auto& material = instanceDataHandle.m_drawDesc.m_material;
+
         if (!material.IsValid())
         {
             continue;
@@ -144,15 +149,23 @@ void Renderer::Render()
             shaderProgram->SetUniformFloat3("lightPos", lightPos);
             shaderProgram->SetUniformFloat3("lightColor", lightColor);
             shaderProgram->SetUniformFloat3("viewPos", cameraTransform.GetTransform().m_position);
+
+            m_instancesDrawData.Activate(shaderProgram, "instanceData", 0);
         }
-        
-        currMaterial->GetShaderProgram()->SetUniformMat4("modelMat", modelMat);
-        mesh->DrawSubMesh(drawDesc.m_subMeshIndex);
+
+        // Offset differs for every batch, even if material stays the same
+        currMaterial->GetShaderProgram()->SetUniformInt("instanceOffset", instanceDataHandle.m_offset);
+
+        //currMaterial->GetShaderProgram()->SetUniformMat4("modelMat", modelMat);
+        //mesh->DrawSubMesh(instanceDataHandle.m_drawDesc.m_subMeshIndex);
+        mesh->DrawSubMeshInstanced(instanceDataHandle.m_drawDesc.m_subMeshIndex, instanceDataHandle.m_count);
     }
     if (currMaterial.IsValid())
     {
         currMaterial->Deactivate();
     }
+    
+    EASY_END_BLOCK
 }
 
 void Renderer::OnFramebufferResize(uint32_t width, uint32_t height)
@@ -237,8 +250,17 @@ void Renderer::CollectMeshesForDrawing(const glm::mat4& projViewMat)
 void Renderer::SortMeshesForDrawing()
 {
     EASY_FUNCTION()
+
+    m_instancedDrawList.clear();
+    if (m_backDrawList.empty())
+    {
+        return;
+    }
     
-    std::ranges::sort(m_frontDrawList, [](const GeometryDrawDesc& A, const GeometryDrawDesc& B)
+    EASY_VALUE("Num meshes", m_backDrawList.size());
+    
+    EASY_BLOCK("Geometry sorting")
+    std::ranges::sort(/*m_frontDrawList*/m_backDrawList, [](const GeometryDrawDesc& A, const GeometryDrawDesc& B)
     {
         if (A.m_material < B.m_material)
         {
@@ -257,6 +279,37 @@ void Renderer::SortMeshesForDrawing()
         }
         return false;
     });
+    EASY_END_BLOCK
+    
+    EASY_BLOCK("Instance data preparation")
+    
+    std::vector<InstanceData> instanceDataArray;
+    instanceDataArray.reserve(m_backDrawList.size());
+
+    auto it = m_backDrawList.begin();
+    while (it != m_backDrawList.end())
+    {
+        InstancedDataHandle desc;
+        desc.m_drawDesc = *it;
+        desc.m_offset = it - m_backDrawList.begin();
+        desc.m_count = 0;
+        
+        while (it != m_backDrawList.end() && *it == desc.m_drawDesc)
+        {
+            desc.m_count++;
+            
+            InstanceData data;
+            data.m_modelMatrixT = glm::transpose(it->m_transform);
+            
+            instanceDataArray.push_back(data);
+            ++it;
+        }
+        
+        m_instancedDrawList.push_back(desc);
+    }
+    m_instancesDrawData.Update(instanceDataArray.data(), instanceDataArray.size() * sizeof(InstanceData));
+    
+    EASY_END_BLOCK
 }
 
 void Renderer::Initialize(const RendererDesc& desc)

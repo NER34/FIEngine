@@ -53,6 +53,7 @@ public:
     
     size_t GetSubMeshCount() const;
     void DrawSubMesh(size_t index) const;
+    void DrawSubMeshInstanced(size_t index, size_t count) const;
     void Draw() const;
     
     DECLARE_ASSET_DESERIALIZE_FUNC(Deserialize, MeshResource);
