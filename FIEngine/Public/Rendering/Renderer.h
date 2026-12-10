@@ -52,37 +52,18 @@ struct GeometryDrawDesc
     size_t m_subMeshIndex = 0;
 };
 
-struct ViewportDesc
-{
-    GLsizei x = 0;
-    GLsizei y = 0;
-    GLsizei width = 0;
-    GLsizei height = 0;
-};
-
-struct RendererDesc
-{
-    ViewportDesc m_viewportDesc;
-    //CameraDesc m_cameraDesc;
-};
-
 class Renderer : public ISystemBase
 {
 public:
     
     static Renderer& Get();
     
-    Renderer() 
-        //: m_frontDrawList(m_drawList_1)
-        //, m_backDrawList(m_drawList_2)
-    {}
+    Renderer() = default;
     
     void Initialize() override;
     void Update(float deltaTime) override;
     void Deinitialize() override;
     
-    void Initialize(const RendererDesc& desc);
-    void AddDraw(const GeometryDrawDesc& desc);
     void Render();
     
 private:
@@ -93,11 +74,7 @@ private:
     void CollectMeshesForDrawing(const glm::mat4& viewProjMat);
     void SortMeshesForDrawing();
     
-    //std::vector<GeometryDrawDesc>& m_frontDrawList;
-    //std::vector<GeometryDrawDesc>& m_backDrawList;
-    
     std::vector<GeometryDrawDesc> m_backDrawList;
-    //std::vector<GeometryDrawDesc> m_drawList_2;
     
     ResourceHandle<MaterialResource> m_defaultMaterial;
     FIE::WindowManager* m_windowManager = nullptr;
