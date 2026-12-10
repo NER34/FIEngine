@@ -1,6 +1,8 @@
 {
   "type": "MaterialResource",
   "shaderProgram": "Shaders/DefaultShaderProgram.asset",
+  "cullFace": true,
+  "depthTest": true,
   "parameters": [
     {
       "type": "TextureParameter",

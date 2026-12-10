@@ -42,7 +42,7 @@ DEFINE_ASSET_DESERIALIZE_FUNC(Deserialize, MeshResource)
     for (uint32_t i = 0; i < scene->mNumMeshes; i++)
     {
         aiMesh* aimesh = scene->mMeshes[i];
-     
+        
         if (aimesh->mNumVertices == 0)
         {
             LOG_WARN("Warning when loading mesh: {}. Empty submesh found. Skipped", fullPath, importer.GetErrorString());

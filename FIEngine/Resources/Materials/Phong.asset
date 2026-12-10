@@ -1,6 +1,8 @@
 {
   "type": "MaterialResource",
   "shaderProgram": "Shaders/PhongShaderProgram.asset",
+  "cullFace": true,
+  "depthTest": true,
   "parameters": [
     {
       "type": "TextureParameter",

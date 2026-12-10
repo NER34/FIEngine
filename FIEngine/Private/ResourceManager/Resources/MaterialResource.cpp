@@ -6,7 +6,7 @@
 #include "AssetManager/AssetManager.h"
 #include "easy/profiler.h"
 #include "MaterialParameters/MaterialParamFactory.h"
-#include "ResourceManager/ResourceManager.h"
+#include "Rendering/Validation.h"
 #include "Utilities/Logger.h"
 #include "Utilities/ParsingHelpers.h"
 
@@ -27,6 +27,9 @@ DEFINE_ASSET_DESERIALIZE_FUNC(Deserialize, MaterialResource)
     }
     AssetManager::Get().Load<ShaderProgramResource>(data["shaderProgram"], resource.m_shaderProgram);
 
+    DeserializeBool(data, "cullFace", resource.m_bCullFace);
+    DeserializeBool(data, "depthTest", resource.m_bDepthTest);
+    
     if (!resource.IsValid())
     {
         LOG_ERROR("Failed to load shader program for material");
@@ -78,6 +81,25 @@ void MaterialResource::Activate() const
     
     if (IsValid())
     {
+        if (m_bCullFace)
+        {
+            CHECK_OGL_ERR(glEnable(GL_CULL_FACE))
+        }
+        else
+        {
+            CHECK_OGL_ERR(glDisable(GL_CULL_FACE))
+        }
+
+        CHECK_OGL_ERR(glCullFace(GL_BACK))
+        CHECK_OGL_ERR(glFrontFace(GL_CW))
+        if (m_bDepthTest)
+        {
+            CHECK_OGL_ERR(glEnable(GL_DEPTH_TEST))
+        }
+        else
+        {
+            CHECK_OGL_ERR(glDisable(GL_DEPTH_TEST))
+        }
         m_shaderProgram->Activate();
 
         for (const auto& parameter : m_parameters.GetParameters() | std::views::values)

@@ -54,6 +54,9 @@ public:
 private:
 
     bool AddParameter(const nlohmann::json& json);
+    
+    bool m_bCullFace = true;
+    bool m_bDepthTest = true;
 
     ResourceHandle<ShaderProgramResource> m_shaderProgram;
     MaterialParamContainer m_parameters;

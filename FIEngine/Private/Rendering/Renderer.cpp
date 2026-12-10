@@ -316,9 +316,6 @@ void Renderer::Initialize(const RendererDesc& desc)
 {
 	CHECK_OGL_ERR(gladLoadGL())
     
-	//glEnable(GL_CULL_FACE);
-	CHECK_OGL_ERR(glDisable(GL_CULL_FACE))
-    CHECK_OGL_ERR(glEnable(GL_DEPTH_TEST))
     CHECK_OGL_ERR(glEnable(GL_MULTISAMPLE))
     
     CHECK_OGL_ERR(glViewport(

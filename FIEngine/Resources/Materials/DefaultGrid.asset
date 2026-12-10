@@ -1,5 +1,7 @@
 {
   "type": "MaterialResource",
   "shaderProgram": "Shaders/GridShaderProgram.asset",
+  "cullFace": false,
+  "depthTest": true,
   "parameters": []
 }
