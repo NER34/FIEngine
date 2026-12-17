@@ -114,11 +114,11 @@ void Renderer::Render()
     // Light
     glm::vec3 lightPos = glm::vec3(0.0f, 0.0f, 0.0f);
     glm::vec3 lightColor = glm::vec3(0.0f, 0.0f, 0.0f);
-    auto lightView = SceneManager::Get().View<LightComponent, TransformComponent>();
+    auto lightView = SceneManager::Get().View<PointLightComponent, TransformComponent>();
     auto lightEntity = lightView.begin();                                                    
     if (lightEntity != lightView.end())                                                      
     {                                                                          
-        const auto& [light, lightTransform] = lightView.get<LightComponent, TransformComponent>(*lightEntity);
+        const auto& [light, lightTransform] = lightView.get<PointLightComponent, TransformComponent>(*lightEntity);
         lightPos = lightTransform.GetTransform().m_position;
         lightColor = light.m_lightColor;
     }

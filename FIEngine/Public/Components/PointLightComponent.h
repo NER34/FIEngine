@@ -4,7 +4,7 @@
 
 #include "ComponentFactory/ComponentFactory.h"
 
-class LightComponent
+class PointLightComponent
 {
 public:
     
