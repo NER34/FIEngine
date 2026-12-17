@@ -1,0 +1,15 @@
+{
+  "type": "MaterialResource",
+  "shaderProgram": "Shaders/DefaultShaderProgram.asset",
+  "cullFace": true,
+  "depthTest": true,
+  "enableBlend": false,
+  "parameters": [
+    {
+      "type": "TextureParameter",
+      "name": "SolidColor",
+      "path": "Textures/PineBarkDiff.asset",
+      "slot": 0
+    }
+  ]
+}

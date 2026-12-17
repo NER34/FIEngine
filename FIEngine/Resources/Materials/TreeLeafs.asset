@@ -1,0 +1,15 @@
+{
+  "type": "MaterialResource",
+  "shaderProgram": "Shaders/DefaultShaderProgram.asset",
+  "cullFace": false,
+  "depthTest": true,
+  "enableBlend": true,
+  "parameters": [
+    {
+      "type": "TextureParameter",
+      "name": "SolidColor",
+      "path": "Textures/LeafMain.asset",
+      "slot": 0
+    }
+  ]
+}

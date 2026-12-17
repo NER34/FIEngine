@@ -15,7 +15,10 @@ uniform vec3 viewPos;
 
 void main()
 {
-    vec3 objectColor = texture(SolidColor, TexCoord).xyz;
+    vec4 objectColor = texture(SolidColor, TexCoord);
+    
+    if (objectColor.a < 0.001)
+        discard;
     
     float ambientStrength = 0.1;
     vec3 ambient = ambientStrength * lightColor;
@@ -32,6 +35,6 @@ void main()
     float spec = pow(max(dot(viewDir, reflectionDir), 0.0), 32);
     vec3 specular = specularStrength * spec * lightColor;
     
-    vec3 result = objectColor * (ambient + diffuse + spec);
+    vec3 result = objectColor.rgb * (ambient + diffuse + spec);
     FragColor = vec4(result, 1.0);
 }

@@ -1,0 +1,134 @@
+{
+  "type": "SceneResource",
+  "root": 0,
+  "entities": [
+    0, 1, 2, 3, 4
+  ],
+  "components": [
+    {
+      "type": "TransformComponent",
+      "entity": 0,
+      "data": {
+        "static": false,
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ],
+        "parent": null,
+        "child": null,
+        "neighbor_r": null,
+        "neighbor_l": null
+      }
+    },
+    {
+      "type": "TransformComponent",
+      "entity": 1,
+      "data": {
+        "static": false,
+        "position": [ 0.0, 20.0, 0.0 ],
+        "rotation": [ 90.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ],
+        "parent": 0,
+        "child": null,
+        "neighbor_r": 2,
+        "neighbor_l": null
+      }
+    },
+    {
+      "type": "TransformComponent",
+      "entity": 2,
+      "data": {
+        "static": false,
+        "position": [ 0.0, 0.0, 0.0 ],
+        "rotation": [ 90.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ],
+        "parent": 0,
+        "child": null,
+        "neighbor_r": 3,
+        "neighbor_l": 1
+      }
+    },
+    {
+      "type": "TransformComponent",
+      "entity": 3,
+      "data": {
+        "static": false,
+        "position": [ 0.0, -20.0, 0.0 ],
+        "rotation": [ 90.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ],
+        "parent": 0,
+        "child": null,
+        "neighbor_r": 4,
+        "neighbor_l": 2
+      }
+    },
+    {
+      "type": "TransformComponent",
+      "entity": 4,
+      "data": {
+        "static": false,
+        "position": [ -20.0, 0.0, 0.0 ],
+        "rotation": [ 0.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ],
+        "parent": 0,
+        "child": null,
+        "neighbor_r": null,
+        "neighbor_l": 3
+      }
+    },
+    {
+      "type": "MeshComponent",
+      "entity": 1,
+      "data": {
+        "mesh": "Meshes/Tree_LOD0.asset",
+        "materials": [
+          "Materials/TreeBark.asset",
+          "Materials/TreeLeafs.asset"
+        ]
+      }
+    },
+    {
+      "type": "MeshComponent",
+      "entity": 2,
+      "data": {
+        "mesh": "Meshes/Tree_LOD1.asset",
+        "materials": [
+          "Materials/TreeLeafs.asset",
+          "Materials/TreeBark.asset"
+        ]
+      }
+    },
+    {
+      "type": "MeshComponent",
+      "entity": 3,
+      "data": {
+        "mesh": "Meshes/Tree_LOD2.asset",
+        "materials": [
+          "Materials/TreeLOD2.asset"
+        ]
+      }
+    },
+    {
+      "type": "NativeScriptComponent",
+      "entity": 4,
+      "data": {
+        "script": "PlayerMovement",
+        "data": {
+          "movementSpeed": 10.0,
+          "rotationSpeed": 100.0,
+          "cameraEntity": 4,
+          "lightEntity": null
+        }
+      }
+    },
+    {
+      "type": "CameraComponent",
+      "entity": 4,
+      "data": {
+        "up": [ 0.0, 0.0, 1.0 ],
+        "fov": 90.0,
+        "nearClipPlane": 0.1,
+        "farClipPlane": 1000.0
+      }
+    }
+  ]
+}

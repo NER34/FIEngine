@@ -57,6 +57,7 @@ private:
     
     bool m_bCullFace = true;
     bool m_bDepthTest = true;
+    bool m_bEnableBlend = false;
 
     ResourceHandle<ShaderProgramResource> m_shaderProgram;
     MaterialParamContainer m_parameters;

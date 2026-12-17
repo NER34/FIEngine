@@ -15,5 +15,8 @@ uniform vec3 viewPos;
 
 void main()
 {
-    FragColor = texture(SolidColor, TexCoord);
+    vec4 objectColor = texture(SolidColor, TexCoord);
+    if (objectColor.a < 0.001)
+        discard;
+    FragColor = objectColor;
 }

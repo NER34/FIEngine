@@ -3,6 +3,7 @@
   "shaderProgram": "Shaders/PhongShaderProgram.asset",
   "cullFace": true,
   "depthTest": true,
+  "enableBlend": false,
   "parameters": [
     {
       "type": "TextureParameter",

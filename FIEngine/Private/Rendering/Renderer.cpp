@@ -2,7 +2,7 @@
 
 #include "AssetManager/AssetManager.h"
 #include "Components/CameraComponent.h"
-#include "Components/LightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/MeshComponent.h"
 #include "Components/TransformComponent.h"
 #include "easy/arbitrary_value.h"

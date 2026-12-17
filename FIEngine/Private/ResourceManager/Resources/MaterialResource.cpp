@@ -29,6 +29,7 @@ DEFINE_ASSET_DESERIALIZE_FUNC(Deserialize, MaterialResource)
 
     DeserializeBool(data, "cullFace", resource.m_bCullFace);
     DeserializeBool(data, "depthTest", resource.m_bDepthTest);
+    DeserializeBool(data, "enableBlend", resource.m_bEnableBlend);
     
     if (!resource.IsValid())
     {
@@ -88,6 +89,16 @@ void MaterialResource::Activate() const
         else
         {
             CHECK_OGL_ERR(glDisable(GL_CULL_FACE))
+        }
+        
+        if (m_bEnableBlend)
+        {
+            CHECK_OGL_ERR(glEnable(GL_BLEND))
+            CHECK_OGL_ERR(glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA))
+        }
+        else
+        {
+            CHECK_OGL_ERR(glDisable(GL_BLEND))
         }
 
         CHECK_OGL_ERR(glCullFace(GL_BACK))

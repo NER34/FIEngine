@@ -3,5 +3,6 @@
   "shaderProgram": "Shaders/GridShaderProgram.asset",
   "cullFace": false,
   "depthTest": true,
+  "enableBlend": false,
   "parameters": []
 }
