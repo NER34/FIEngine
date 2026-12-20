@@ -2,9 +2,19 @@
 
 #include <fstream>
 
-#include "AssetFactory.h"
 #include "Utilities/Logger.h"
+#include "Utilities/ParsingHelpers.h"
 #include "Utilities/Utilities.h"
+
+bool AssetManager::VerifyTypeField(const nlohmann::json& asset, const std::string& path) const
+{
+    if (!HasStringField(asset, "type"))
+    {
+        LOG_ERROR("Invalid asset file {}: type is missing", path);
+        return false;
+    }
+    return true;
+}
 
 bool AssetManager::LoadAsset(const std::string& path, nlohmann::json& asset)
 {

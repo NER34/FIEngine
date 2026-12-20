@@ -2,7 +2,7 @@
   "type": "SceneResource",
   "root": 0,
   "entities": [
-    0, 1, 2, 3, 4
+    0, 1, 2, 3, 4, 5
   ],
   "components": [
     {
@@ -66,45 +66,55 @@
       "entity": 4,
       "data": {
         "static": false,
-        "position": [ -20.0, 0.0, 0.0 ],
+        "position": [ -40.0, 0.0, 0.0 ],
         "rotation": [ 0.0, 0.0, 0.0 ],
         "scale": [ 1.0, 1.0, 1.0 ],
         "parent": 0,
         "child": null,
-        "neighbor_r": null,
+        "neighbor_r": 5,
         "neighbor_l": 3
+      }
+    },
+    {
+      "type": "TransformComponent",
+      "entity": 5,
+      "data": {
+        "static": false,
+        "position": [ -20.0, 0.0, 0.0 ],
+        "rotation": [ 90.0, 0.0, 0.0 ],
+        "scale": [ 1.0, 1.0, 1.0 ],
+        "parent": 0,
+        "child": null,
+        "neighbor_r": null,
+        "neighbor_l": 4
       }
     },
     {
       "type": "MeshComponent",
       "entity": 1,
       "data": {
-        "mesh": "Meshes/Tree_LOD0.asset",
-        "materials": [
-          "Materials/TreeBark.asset",
-          "Materials/TreeLeafs.asset"
-        ]
+        "mesh": "Meshes/Tree_LOD0.asset"
       }
     },
     {
       "type": "MeshComponent",
       "entity": 2,
       "data": {
-        "mesh": "Meshes/Tree_LOD1.asset",
-        "materials": [
-          "Materials/TreeLeafs.asset",
-          "Materials/TreeBark.asset"
-        ]
+        "mesh": "Meshes/Tree_LOD1.asset"
       }
     },
     {
       "type": "MeshComponent",
       "entity": 3,
       "data": {
-        "mesh": "Meshes/Tree_LOD2.asset",
-        "materials": [
-          "Materials/TreeLOD2.asset"
-        ]
+        "mesh": "Meshes/Tree_LOD2.asset"
+      }
+    },
+    {
+      "type": "MeshComponent",
+      "entity": 5,
+      "data": {
+        "mesh": "Meshes/Tree.asset"
       }
     },
     {

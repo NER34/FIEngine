@@ -17,7 +17,10 @@ public:
     void SetScale(const glm::vec3& scale);
     
     const glm::mat4& GetGlobalTransform() const;
-    const Transform& GetTransform() const;
+    const Transform& GetLocalTransform() const;
+    const glm::vec3& GetLocalPosition() const;
+    const glm::vec3& GetLocalRotation() const;
+    const glm::vec3& GetLocalScale() const;
     
     void AttachTo(TransformComponent& parent);
 

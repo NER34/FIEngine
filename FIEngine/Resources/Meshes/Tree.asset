@@ -1,0 +1,25 @@
+{
+  "type": "MeshResource",
+  "materials": [
+    "Materials/TreeBark.asset",
+    "Materials/TreeLeafs.asset",
+    "Materials/TreeLOD2.asset"
+  ],
+  "lods": [
+    {
+      "distance": 250,
+      "path": "Meshes/Tree_LOD0.obj",
+      "materials": [0, 1]
+    },
+    {
+      "distance": 500,
+      "path": "Meshes/Tree_LOD1.obj",
+      "materials": [1, 0]
+    },
+    {
+      "distance": 1000,
+      "path": "Meshes/Tree_LOD2.obj",
+      "materials": [2]
+    }
+  ]
+}

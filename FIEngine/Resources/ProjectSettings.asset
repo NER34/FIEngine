@@ -6,5 +6,5 @@
     "windowHeight": 720,
     "startFullScreen": false,
     
-    "startScene": "Scenes/Trees_LOD_test.asset"
+    "startScene": "Scenes/NewScene.asset"
 }

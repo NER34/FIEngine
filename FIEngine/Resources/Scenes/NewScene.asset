@@ -81,7 +81,7 @@
       }
     },
     {
-      "type": "LightComponent",
+      "type": "PointLightComponent",
       "entity": 2,
       "data": {
         "lightColor": [ 1.0, 1.0, 1.0 ]

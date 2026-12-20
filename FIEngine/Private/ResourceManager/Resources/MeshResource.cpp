@@ -8,6 +8,7 @@
 #include "easy/profiler.h"
 
 #include "Rendering/Validation.h"
+#include "ResourceManager/Resources/MaterialResource.h"
 #include "Utilities/Logger.h"
 #include "Utilities/ParsingHelpers.h"
 
@@ -19,87 +20,154 @@ MeshResource::~MeshResource()
 DEFINE_ASSET_DESERIALIZE_FUNC(Deserialize, MeshResource)
 {
     resource.Free();
-
-    if (!HasStringField(data, "path"))
+    
+    if (!HasArrayField(data, "lods"))
     {
-        LOG_ERROR("Invalid mesh asset file: path is missing");
+        LOG_ERROR("Invalid mesh asset file: array of LODs is missing");
         return false;
     }
     
-    Assimp::Importer importer;
-    std::string fullPath = (GetResourcesPath() / data["path"].get<std::string>()).string();
-    auto* scene = importer.ReadFile(
-        fullPath.c_str(),
-        aiProcess_Triangulate | aiProcess_GenSmoothNormals | aiProcess_FlipUVs | aiProcess_JoinIdenticalVertices
-    );
-    
-    if (!scene)
+    if (!HasArrayField(data, "materials"))
     {
-        LOG_ERROR("Failed to load mesh: {} ({})", fullPath, importer.GetErrorString());
+        LOG_ERROR("Invalid mesh asset file: array of materials is missing");
         return false;
     }
-
-    for (uint32_t i = 0; i < scene->mNumMeshes; i++)
+    
+    // TODO: Save material refs in mesh resource to be able to override them in mesh component
+    std::vector<ResourceHandle<MaterialResource>> materialRefs;
+    materialRefs.resize(data["materials"].size());
+    size_t index = 0;
+    for (const auto& path : data["materials"])
     {
-        aiMesh* aimesh = scene->mMeshes[i];
-        
-        if (aimesh->mNumVertices == 0)
+        if (!AssetManager::Get().Load(path, materialRefs[index]))
         {
-            LOG_WARN("Warning when loading mesh: {}. Empty submesh found. Skipped", fullPath, importer.GetErrorString());
-            continue;
+            LOG_ERROR("Invalid mesh asset file: Failed to load material {}: {}", index, path);
         }
-        
-        MeshDesc meshDesc;
-        meshDesc.m_numVerts = aimesh->mNumVertices;
-        meshDesc.m_vertices.reserve(aimesh->mNumVertices);
-        meshDesc.m_normals.reserve(aimesh->mNumVertices);
-        meshDesc.m_uvCoords.reserve(aimesh->mNumVertices);
-
-        bool hasUV = aimesh->HasTextureCoords(0);
-        aiVector3D zeroUV(0.0f, 0.0f, 0.0f);
-        
-        glm::vec3 boxMin = { INFINITY, INFINITY, INFINITY };
-        glm::vec3 boxMax = { -INFINITY, -INFINITY, -INFINITY };
-
-        for (uint32_t j = 0; j < aimesh->mNumVertices; j++)
-        {
-            auto& vertex = aimesh->mVertices[j];
-            meshDesc.m_vertices.push_back(vertex.x);
-            meshDesc.m_vertices.push_back(vertex.y);
-            meshDesc.m_vertices.push_back(vertex.z);
-            
-            boxMin.x = std::min(boxMin.x, vertex.x);
-            boxMin.y = std::min(boxMin.y, vertex.y);
-            boxMin.z = std::min(boxMin.z, vertex.z);
-            
-            boxMax.x = std::max(boxMax.x, vertex.x);
-            boxMax.y = std::max(boxMax.y, vertex.y);
-            boxMax.z = std::max(boxMax.z, vertex.z);
-
-            auto& normal = aimesh->mNormals[j];
-            meshDesc.m_normals.push_back(normal.x);
-            meshDesc.m_normals.push_back(normal.y);
-            meshDesc.m_normals.push_back(normal.z);
-
-            auto& uvCoord = hasUV ? aimesh->mTextureCoords[0][j] : zeroUV;
-            meshDesc.m_uvCoords.push_back(uvCoord.x);
-            meshDesc.m_uvCoords.push_back(uvCoord.y);
-        }
-        
-        meshDesc.m_boundaryExtent = (boxMax - boxMin) * glm::vec3(0.5);
-        meshDesc.m_boundaryCenter = boxMin + meshDesc.m_boundaryExtent;
-
-        for (uint32_t j = 0; j < aimesh->mNumFaces; j++)
-        {
-            auto& face = aimesh->mFaces[j];
-            assert(face.mNumIndices == 3);
-            meshDesc.m_indices.push_back(face.mIndices[0]);
-            meshDesc.m_indices.push_back(face.mIndices[1]);
-            meshDesc.m_indices.push_back(face.mIndices[2]);
-        }
-        resource.AddSubMesh(meshDesc);
+        index++;
     }
-    importer.FreeScene();
+    
+    for (const auto& lod : data["lods"])
+    {
+        if (!HasStringField(lod, "path"))
+        {
+            LOG_ERROR("Invalid mesh asset file: LOD path is missing");
+            return false;
+        }
+        
+        LODDesc lodDesc;
+        lodDesc.m_subMeshOffset = static_cast<uint32_t>(resource.m_subMeshes.size());
+        
+        if (!DeserializeFloat(lod, "distance", lodDesc.m_distance))
+        {
+            LOG_ERROR("Invalid mesh asset file: Failed to deserialize LOD distance");
+        }
+        
+        Assimp::Importer importer;
+        std::string fullPath = (GetResourcesPath() / lod["path"].get<std::string>()).string();
+        auto* scene = importer.ReadFile(
+            fullPath.c_str(),
+            aiProcess_Triangulate | aiProcess_GenSmoothNormals | aiProcess_FlipUVs | aiProcess_JoinIdenticalVertices
+        );
+    
+        if (!scene)
+        {
+            LOG_ERROR("Failed to load mesh: {} ({})", fullPath, importer.GetErrorString());
+            return false;
+        }
+    
+        if (!HasArrayField(lod, "materials"))
+        {
+            LOG_ERROR("Invalid mesh asset file: array of materials for lod {} is missing", resource.GetLODsCount());
+            return false;
+        }
+
+        const auto& materialIndices = lod["materials"];
+        for (uint32_t i = 0; i < scene->mNumMeshes; i++)
+        {
+            aiMesh* aimesh = scene->mMeshes[i];
+        
+            if (aimesh->mNumVertices == 0)
+            {
+                LOG_WARN("Mesh loading warning: {}. Empty submesh found. Skipped", fullPath);
+                continue;
+            }
+        
+            MeshDesc meshDesc;
+            
+            // Load material per LOD sub-mesh
+            if (i < materialIndices.size())
+            {
+                if (materialIndices[i].is_number_unsigned())
+                {
+                    size_t materialIndex = materialIndices[i];
+                    if (materialIndex < materialRefs.size())
+                    {
+                        meshDesc.m_material = materialRefs[materialIndex];
+                    }
+                    else
+                    {
+                        LOG_WARN("Mesh loading warning: {}. Invalid material index {} for sub-mesh {}", fullPath, materialIndex, i);
+                    }
+                }
+                else
+                {
+                    LOG_WARN("Mesh loading warning: {}. Invalid material index for sub-mesh {}. Index must be unsigned int", fullPath, i);
+                }
+            }
+            
+            meshDesc.m_numVerts = aimesh->mNumVertices;
+            meshDesc.m_vertices.reserve(aimesh->mNumVertices);
+            meshDesc.m_normals.reserve(aimesh->mNumVertices);
+            meshDesc.m_uvCoords.reserve(aimesh->mNumVertices);
+
+            bool hasUV = aimesh->HasTextureCoords(0);
+            aiVector3D zeroUV(0.0f, 0.0f, 0.0f);
+        
+            glm::vec3 boxMin = { INFINITY, INFINITY, INFINITY };
+            glm::vec3 boxMax = { -INFINITY, -INFINITY, -INFINITY };
+
+            for (uint32_t j = 0; j < aimesh->mNumVertices; j++)
+            {
+                auto& vertex = aimesh->mVertices[j];
+                meshDesc.m_vertices.push_back(vertex.x);
+                meshDesc.m_vertices.push_back(vertex.y);
+                meshDesc.m_vertices.push_back(vertex.z);
+            
+                boxMin.x = std::min(boxMin.x, vertex.x);
+                boxMin.y = std::min(boxMin.y, vertex.y);
+                boxMin.z = std::min(boxMin.z, vertex.z);
+            
+                boxMax.x = std::max(boxMax.x, vertex.x);
+                boxMax.y = std::max(boxMax.y, vertex.y);
+                boxMax.z = std::max(boxMax.z, vertex.z);
+
+                auto& normal = aimesh->mNormals[j];
+                meshDesc.m_normals.push_back(normal.x);
+                meshDesc.m_normals.push_back(normal.y);
+                meshDesc.m_normals.push_back(normal.z);
+
+                auto& uvCoord = hasUV ? aimesh->mTextureCoords[0][j] : zeroUV;
+                meshDesc.m_uvCoords.push_back(uvCoord.x);
+                meshDesc.m_uvCoords.push_back(uvCoord.y);
+            }
+        
+            meshDesc.m_boundaryExtent = (boxMax - boxMin) * glm::vec3(0.5);
+            meshDesc.m_boundaryCenter = boxMin + meshDesc.m_boundaryExtent;
+
+            for (uint32_t j = 0; j < aimesh->mNumFaces; j++)
+            {
+                auto& face = aimesh->mFaces[j];
+                assert(face.mNumIndices == 3);
+                meshDesc.m_indices.push_back(face.mIndices[0]);
+                meshDesc.m_indices.push_back(face.mIndices[1]);
+                meshDesc.m_indices.push_back(face.mIndices[2]);
+            }
+            resource.AddSubMesh(meshDesc);
+        }
+        
+        lodDesc.m_subMeshCount = static_cast<uint32_t>(resource.m_subMeshes.size()) - lodDesc.m_subMeshOffset;
+        resource.AddLODDesc(lodDesc);
+    }
     return true;
 }
 
@@ -110,11 +178,17 @@ void MeshResource::Free()
         DestroySubMesh(subMesh);
     }
     m_subMeshes.clear();
+    m_LODs.clear();
 }
 
 void MeshResource::AddSubMesh(const MeshDesc& desc)
 {
     m_subMeshes.push_back(CreateSubMesh(desc));
+}
+
+void MeshResource::AddLODDesc(const LODDesc& desc)
+{
+    m_LODs.push_back(desc);
 }
 
 const MeshResource::SubMesh& MeshResource::GetSubMesh(size_t index) const
@@ -123,9 +197,20 @@ const MeshResource::SubMesh& MeshResource::GetSubMesh(size_t index) const
     return m_subMeshes[index];
 }
 
+const MeshResource::LODDesc& MeshResource::GetLODDesc(size_t index) const
+{
+    assert(index < m_LODs.size());
+    return m_LODs[index];
+}
+
 size_t MeshResource::GetSubMeshCount() const
 {
     return m_subMeshes.size();
+}
+
+size_t MeshResource::GetLODsCount() const
+{
+    return m_LODs.size();
 }
 
 void MeshResource::DrawSubMesh(size_t index) const
@@ -177,6 +262,7 @@ MeshResource::SubMesh MeshResource::CreateSubMesh(const MeshDesc& desc)
 {
     SubMesh subMesh;
     
+    subMesh.m_material = desc.m_material;
     subMesh.m_boundaryCenter = desc.m_boundaryCenter;
     subMesh.m_boundaryExtent = desc.m_boundaryExtent;
     

@@ -1,7 +1,6 @@
 ﻿#include "Components/MeshComponent.h"
 
 #include "AssetManager/AssetManager.h"
-#include "ResourceManager/ResourceManager.h"
 #include "Utilities/Logger.h"
 #include "Utilities/ParsingHelpers.h"
 

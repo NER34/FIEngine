@@ -1,0 +1,23 @@
+{
+  "type": "MeshResource",
+  "materials": [
+      "Materials/Phong.asset"
+  ],
+  "lods": [
+    {
+      "distance": 100,
+      "path": "Meshes/Sword_LOD0.obj",
+      "materials": [0, 0, 0, 0]
+    },
+    {
+      "distance": 200,
+      "path": "Meshes/Sword_LOD1.obj",
+      "materials": [0, 0, 0, 0]
+    },
+    {
+      "distance": 300,
+      "path": "Meshes/Sword_LOD2.obj",
+      "materials": [0, 0, 0, 0]
+    }
+  ]
+}

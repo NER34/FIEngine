@@ -23,13 +23,7 @@
       "type": "MeshComponent",
       "entity": 0,
       "data": {
-        "mesh": "Meshes/Sting-Sword-lowpoly.asset",
-        "materials": [
-          "Materials/Phong.asset",
-          "Materials/Phong.asset",
-          "Materials/Phong.asset",
-          "Materials/Phong.asset"
-        ]
+        "mesh": "Meshes/Sword_Mesh.asset"
       }
     }
   ]

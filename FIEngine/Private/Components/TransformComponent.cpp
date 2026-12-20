@@ -66,9 +66,24 @@ const glm::mat4& TransformComponent::GetGlobalTransform() const
     return m_globalTransform;    
 }
 
-const Transform& TransformComponent::GetTransform() const
+const Transform& TransformComponent::GetLocalTransform() const
 {
     return m_localTransform;
+}
+
+const glm::vec3& TransformComponent::GetLocalPosition() const
+{
+    return m_localTransform.m_position;
+}
+
+const glm::vec3& TransformComponent::GetLocalRotation() const
+{
+    return m_localTransform.m_position;
+}
+
+const glm::vec3& TransformComponent::GetLocalScale() const
+{
+    return m_localTransform.m_position;
 }
 
 void TransformComponent::AttachTo(TransformComponent& parent)

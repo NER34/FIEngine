@@ -5,7 +5,6 @@
 #include "ResourceManager/ResourceHandle.h"
 #include "ResourceManager/ResourceManager.h"
 #include "Utilities/Logger.h"
-#include "Utilities/ParsingHelpers.h"
 
 class AssetManager : public ISystemBase
 {
@@ -31,12 +30,9 @@ public:
         {
             return false;
         }
-
-        if (!HasStringField(asset, "type"))
-        {
-            LOG_ERROR("Invalid asset file {}: type is missing", path);
+        
+        if (!VerifyTypeField(asset, path))
             return false;
-        }
 
         const std::string type = asset["type"];
         IAssetFactory* assetFactory = AssetRegistry::Get().GetObject(type);
@@ -70,6 +66,7 @@ public:
 
 private:
     
+    bool VerifyTypeField(const nlohmann::json& asset, const std::string& path) const;
     bool LoadAsset(const std::string& path, nlohmann::json& asset);
-    
+
 };

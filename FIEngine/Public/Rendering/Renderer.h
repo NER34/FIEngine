@@ -71,7 +71,7 @@ private:
     
     void OnFramebufferResize(uint32_t width, uint32_t height);
     
-    void CollectMeshesForDrawing(const glm::mat4& viewProjMat);
+    void CollectMeshesForDrawing(const glm::mat4& projViewMat, const glm::vec3& cameraPos);
     void SortMeshesForDrawing();
     
     std::vector<GeometryDrawDesc> m_backDrawList;

@@ -102,11 +102,12 @@ void Renderer::Render()
     }   
     const auto& [camera, cameraTransform] = cameraView.get<CameraComponent, TransformComponent>(*cameraEntity);
     glm::mat4 projMat = camera.GetProjectionMatrix(aspectRatio);
-    glm::mat4 viewMat = camera.GetViewMatrix(cameraTransform.GetTransform());
+    glm::mat4 viewMat = camera.GetViewMatrix(cameraTransform.GetLocalTransform());
     glm::mat4 projViewMat = projMat * viewMat * toLeftHandTransformMat;
     
     m_backDrawList.clear();
-    CollectMeshesForDrawing(projViewMat);
+    const glm::vec3 cameraGlobalPos = xyz(cameraTransform.GetGlobalTransform()[3]);
+    CollectMeshesForDrawing(projViewMat, cameraGlobalPos);
 
     SortMeshesForDrawing();
     
@@ -119,7 +120,7 @@ void Renderer::Render()
     if (lightEntity != lightView.end())                                                      
     {                                                                          
         const auto& [light, lightTransform] = lightView.get<PointLightComponent, TransformComponent>(*lightEntity);
-        lightPos = lightTransform.GetTransform().m_position;
+        lightPos = lightTransform.GetLocalTransform().m_position;
         lightColor = light.m_lightColor;
     }
     
@@ -148,7 +149,7 @@ void Renderer::Render()
             shaderProgram->SetUniformMat4("projViewMat", projViewMat);
             shaderProgram->SetUniformFloat3("lightPos", lightPos);
             shaderProgram->SetUniformFloat3("lightColor", lightColor);
-            shaderProgram->SetUniformFloat3("viewPos", cameraTransform.GetTransform().m_position);
+            shaderProgram->SetUniformFloat3("viewPos", cameraTransform.GetLocalTransform().m_position);
 
             m_instancesDrawData.Activate(shaderProgram, "instanceData", 0);
         }
@@ -206,39 +207,65 @@ bool Renderer::IsBoxVisible(const glm::mat4& PVM, const glm::vec3& center, const
     return true;
 }
 
-void Renderer::CollectMeshesForDrawing(const glm::mat4& projViewMat)
+void Renderer::CollectMeshesForDrawing(const glm::mat4& projViewMat, const glm::vec3& cameraGlobalPos)
 {    
     EASY_FUNCTION()
     
     SceneManager::Get().View<TransformComponent, MeshComponent>().each(
         [&](entt::entity entity, const TransformComponent& transform, const MeshComponent& meshComponent)
         {
-            if (!meshComponent.m_meshHandle.IsValid())
+            ResourceHandle<MeshResource> mesh = meshComponent.m_meshHandle;
+            if (!mesh.IsValid())
             {
                 return;
             }
             
+            // Find right LOD index
+            const glm::vec3 meshGlobalPos = xyz(transform.GetGlobalTransform()[3]);
+            const float cameraMeshDist = glm::distance(cameraGlobalPos, meshGlobalPos);
+            
+            size_t index = mesh->GetLODsCount();
+            for (size_t i = 0; i < mesh->GetLODsCount(); i++)
+            {
+                if (cameraMeshDist < mesh->GetLODDesc(i).m_distance)
+                {
+                    index = i;
+                    break;
+                }
+            }
+            if (mesh->GetLODsCount() == index)
+            {
+                return;
+            }
+            
+            auto LOD = mesh->GetLODDesc(index);
             glm::mat4 PVM = projViewMat * transform.GetGlobalTransform();
             
-            for (size_t i = 0; i < meshComponent.m_meshHandle->GetSubMeshCount(); i++)
+            for (size_t i = 0; i < LOD.m_subMeshCount; i++)
             {
-                const auto& subMesh = meshComponent.m_meshHandle->GetSubMesh(i);
+                size_t subMeshIndex = i + LOD.m_subMeshOffset;
+                const auto& subMesh = mesh->GetSubMesh(subMeshIndex);
                 if (!IsBoxVisible(PVM, subMesh.m_boundaryCenter, subMesh.m_boundaryExtent))
                 {
                     continue;
                 }
                 
                 const ResourceHandle<MaterialResource>* material = &m_defaultMaterial;
-                if (i < meshComponent.m_materialHandles.size() && meshComponent.m_materialHandles[i].IsValid())
+                if (subMesh.m_material.IsValid())
                 {
-                    material = &meshComponent.m_materialHandles[i];
+                    material = &subMesh.m_material;
                 }
+                // I'll remove the ability to define materials inside mesh component for now 
+                // if (i < meshComponent.m_materialHandles.size() && meshComponent.m_materialHandles[i].IsValid())
+                // {
+                //     material = &meshComponent.m_materialHandles[i];
+                // }
                 
                 m_backDrawList.push_back(GeometryDrawDesc {
-                    meshComponent.m_meshHandle,
+                    mesh,
                     *material,
                     transform.GetGlobalTransform(),
-                    i
+                    subMeshIndex
                 });
             }            
         });

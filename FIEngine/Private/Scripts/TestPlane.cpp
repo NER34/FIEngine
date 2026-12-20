@@ -59,7 +59,7 @@ void TestPlane::Update(float deltaTime)
     
 	if (TransformComponent* transformComponent = SceneManager::Get().GetComponent<TransformComponent>(m_planeEntity))
 	{
-	    const Transform& transform = transformComponent->GetTransform();
+	    const Transform& transform = transformComponent->GetLocalTransform();
 	    const glm::vec3& rotation = transform.m_rotation;
 	    transformComponent->SetRotation({ 10 * m_timer, rotation.y, rotation.z });
 	    

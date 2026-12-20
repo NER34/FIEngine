@@ -99,7 +99,7 @@ void PlayerMovement::Update(float deltaTime)
 	}
 
 	TransformComponent& cameraTransformComp = transformView.get<TransformComponent>(m_cameraEntity);
-	const Transform& cameraTransform = cameraTransformComp.GetTransform();
+	const Transform& cameraTransform = cameraTransformComp.GetLocalTransform();
 
 	auto cameraForward = cameraTransform.GetForwardVector();
 	auto cameraRight = cameraTransform.GetRightVector();

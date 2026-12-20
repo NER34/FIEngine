@@ -16,7 +16,7 @@ namespace
 
     void RotateAroundUp(TransformComponent& transform, float speed, float deltaTime)
     {
-        glm::vec3 rotation = transform.GetTransform().m_rotation;
+        glm::vec3 rotation = transform.GetLocalTransform().m_rotation;
         rotation.z = std::fmod(rotation.z + speed * deltaTime, 360.0f);
         transform.SetRotation(rotation);
     }

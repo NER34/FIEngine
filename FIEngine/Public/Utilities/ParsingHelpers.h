@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <type_traits>
@@ -10,6 +9,7 @@
 #include "entt.h"
 #include "glm/glm.hpp"
 
+#include "AssetManager/AssetManager.h"
 #include "ComponentFactory/ComponentFactoryStructs.h"
 #include "Utilities/Logger.h"
 
@@ -49,37 +49,39 @@ inline bool IsOptionalArrayField(const nlohmann::json& data, const char* key)
     return !data.contains(key) || data[key].is_array();
 }
 
-inline void DeserializeFloat(const nlohmann::json& data, const char* key, float& outValue)
+inline bool DeserializeFloat(const nlohmann::json& data, const char* key, float& outValue)
 {
     if (!data.contains(key))
     {
-        return;
+        return false;
     }
 
     if (!data[key].is_number())
     {
         LOG_ERROR("Field {} has an invalid value", key);
-        return;
+        return false;
     }
     outValue = data[key];
+    return true;
 }
 
 template <typename T>
-void DeserializeInteger(const nlohmann::json& data, const char* key, T& outValue)
+bool DeserializeInteger(const nlohmann::json& data, const char* key, T& outValue)
 {
     static_assert(std::is_integral_v<T>, "DeserializeInteger requires an integral type");
 
     if (!data.contains(key))
     {
-        return;
+        return false;
     }
 
     if (!data[key].is_number_integer())
     {
         LOG_ERROR("Field {} has an invalid value", key);
-        return;
+        return false;
     }
     outValue = data[key].get<T>();
+    return true;
 }
 
 inline void DeserializeString(const nlohmann::json& data, const char* key, std::string& outValue)
@@ -163,4 +165,32 @@ inline void DeserializeEntity(
     {
         LOG_ERROR("Field {} references unknown entity id {}", key, rawEntityID);
     }
+}
+
+template <typename TResource>
+bool DeserializeAsset(const nlohmann::json& data, const char* key, ResourceHandle<TResource>& outHandle)
+{
+    if (!data.contains(key) || data[key].is_null())
+    {
+        return false;
+    }
+
+    if (!data[key].is_string())
+    {
+        LOG_ERROR("Field {} must be an asset path", key);
+        return false;
+    }
+
+    const std::string& path = data[key].get_ref<const std::string&>();
+    if (path.empty())
+    {
+        return false;
+    }
+
+    if (!AssetManager::Get().Load<TResource>(path, outHandle))
+    {
+        LOG_ERROR("Field {} failed to load asset {}", key, path);
+        return false;
+    }
+    return true;
 }
