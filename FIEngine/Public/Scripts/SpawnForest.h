@@ -9,13 +9,17 @@ class SpawnForest : public ScriptBase
 {
 public:
 
+    void BeginPlay() override;
     void Update(float deltaTime) override;
+    
+    void SpawnOneTree();
 
     DECLARE_SCRIPT_DESERIALIZE_FUNC(Deserialize, SpawnForest);
     DECLARE_SCRIPT_COPY_FUNC(Copy, SpawnForest);
 
 private:
 
+    bool m_bSpawnAtOnce = false;
     int m_numTreesSpawned = 0;
     int m_numTrees = 0;
     float m_timer = 0.0f;

@@ -11,9 +11,21 @@
 #include "glm/gtc/constants.hpp"
 
 
+void SpawnForest::BeginPlay()
+{
+    if (m_bSpawnAtOnce)
+    {
+        m_numTreesSpawned = m_numTrees;
+        for (int i = 0; i < m_numTreesSpawned; i++)
+        {
+            SpawnOneTree();
+        }
+    }
+}
+
 void SpawnForest::Update(float deltaTime)
 {
-    if (m_numTreesSpawned >= m_numTrees || !m_scene.IsValid())
+    if (m_bSpawnAtOnce || m_numTreesSpawned >= m_numTrees || !m_scene.IsValid())
     {
         return;
     }
@@ -24,6 +36,12 @@ void SpawnForest::Update(float deltaTime)
 
     // Count the attempt even on failure so a broken scene doesn't retry forever
     m_numTreesSpawned++;
+
+    SpawnOneTree();
+}
+
+void SpawnForest::SpawnOneTree()
+{
 
     SceneManager& sceneManager = SceneManager::Get();
     const entt::entity entity = sceneManager.SpawnScene(m_scene);
@@ -63,10 +81,12 @@ DEFINE_SCRIPT_DESERIALIZE_FUNC(Deserialize, SpawnForest)
     DeserializeInteger(data, "count", script.m_numTrees);
     DeserializeFloat(data, "timeout", script.m_timeout);
     DeserializeFloat(data, "radius", script.m_spawnRadius);
+    DeserializeBool(data, "spawnAtOnce", script.m_bSpawnAtOnce);
 }
 
 DEFINE_SCRIPT_COPY_FUNC(Copy, SpawnForest)
 {
+    to.m_bSpawnAtOnce = from.m_bSpawnAtOnce;
     to.m_scene = from.m_scene;
     to.m_numTrees = from.m_numTrees;
     to.m_timeout = from.m_timeout;

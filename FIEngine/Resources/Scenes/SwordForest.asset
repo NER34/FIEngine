@@ -23,6 +23,7 @@
       "data": {
         "script": "SpawnForest",
         "data": {
+          "spawnAtOnce": true,
           "scene": "Scenes/Sword.asset",
           "timeout": 0.01,
           "count": 10000,
